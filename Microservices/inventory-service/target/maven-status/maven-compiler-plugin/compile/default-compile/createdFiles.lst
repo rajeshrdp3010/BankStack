@@ -1,0 +1,9 @@
+com\example\inventory\entity\Product.class
+com\example\inventory\dto\ProductRequest.class
+com\example\inventory\InventoryApplication.class
+com\example\inventory\config\InventorySecurityConfig.class
+com\example\inventory\controller\InventoryController.class
+com\example\inventory\repository\ProductRepository.class
+com\example\inventory\service\impl\ProductServiceImpl.class
+com\example\inventory\security\JwtValidator.class
+com\example\inventory\service\ProductService.class

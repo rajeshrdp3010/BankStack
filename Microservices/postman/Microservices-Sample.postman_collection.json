@@ -1,0 +1,409 @@
+{
+  "info": {
+    "name": "Microservices Sample",
+    "_postman_id": "microservices-sample-collection",
+    "description": "End-to-end Postman tests for the Spring Boot microservices sample.\nAll requests route through the API Gateway on port 8080.\n\nSeed SKU codes: sku-123 (Television), sku-456 (Phone), sku-333 (Laptop)\n\nCredentials:\n  USER+ADMIN : user / user123\n  USER only  : test / test123",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "gatewayUrl",       "value": "http://localhost:8080" },
+    { "key": "orderUrl",         "value": "http://localhost:8081" },
+    { "key": "inventoryUrl",     "value": "http://localhost:8082" },
+    { "key": "paymentUrl",       "value": "http://localhost:8083" },
+    { "key": "adminUser",        "value": "user" },
+    { "key": "adminPass",        "value": "user123" },
+    { "key": "readUser",         "value": "test" },
+    { "key": "readPass",         "value": "test123" },
+    { "key": "bearerToken",      "value": "" },
+    { "key": "createdOrderId",   "value": "" },
+    { "key": "createdProductId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Order Service",
+      "item": [
+        {
+          "name": "1. POST /orders/checkout (public)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 202 Accepted', () => pm.response.to.have.status(202));",
+                  "pm.test('Response has orderId', () => pm.expect(pm.response.json().orderId).to.equal('order-001'));",
+                  "pm.test('Status is PENDING', () => pm.expect(pm.response.json().status).to.equal('PENDING'));",
+                  "pm.test('Inventory available is true', () => pm.expect(pm.response.json().inventory.available).to.be.true);",
+                  "pm.test('Payment status is APPROVED', () => pm.expect(pm.response.json().payment.status).to.equal('APPROVED'));",
+                  "// Extract bearer token for downstream JWT-secured endpoints",
+                  "const token = pm.response.json()?.inventory?.authorizationHeader;",
+                  "if (token) { pm.collectionVariables.set('bearerToken', token); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"skuCode\": \"sku-123\",\n  \"amount\": 99.99\n}"
+            },
+            "url": { "raw": "{{gatewayUrl}}/orders/checkout", "host": ["{{gatewayUrl}}"], "path": ["orders", "checkout"] }
+          }
+        },
+        {
+          "name": "2. GET /orders (USER read)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Response is an array', () => pm.expect(pm.response.json()).to.be.an('array'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": { "type": "basic", "basic": [{ "key": "username", "value": "{{readUser}}" }, { "key": "password", "value": "{{readPass}}" }] },
+            "url": { "raw": "{{gatewayUrl}}/orders", "host": ["{{gatewayUrl}}"], "path": ["orders"] }
+          }
+        },
+        {
+          "name": "3. POST /orders (ADMIN create)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('Response has id', () => pm.expect(pm.response.json().id).to.exist);",
+                  "pm.test('skuCode matches', () => pm.expect(pm.response.json().skuCode).to.equal('sku-456'));",
+                  "pm.collectionVariables.set('createdOrderId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": { "type": "basic", "basic": [{ "key": "username", "value": "{{adminUser}}" }, { "key": "password", "value": "{{adminPass}}" }] },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerName\": \"Demo User\",\n  \"customerAddress\": \"100 Main Street\",\n  \"skuCode\": \"sku-456\",\n  \"quantity\": 1,\n  \"amount\": 29.99,\n  \"status\": \"PENDING\"\n}"
+            },
+            "url": { "raw": "{{gatewayUrl}}/orders", "host": ["{{gatewayUrl}}"], "path": ["orders"] }
+          }
+        },
+        {
+          "name": "4. GET /orders/:id (USER read by id)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Response has skuCode', () => pm.expect(pm.response.json().skuCode).to.exist);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": { "type": "basic", "basic": [{ "key": "username", "value": "{{readUser}}" }, { "key": "password", "value": "{{readPass}}" }] },
+            "url": { "raw": "{{gatewayUrl}}/orders/{{createdOrderId}}", "host": ["{{gatewayUrl}}"], "path": ["orders", "{{createdOrderId}}"] }
+          }
+        },
+        {
+          "name": "5. PUT /orders/:id (ADMIN update)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Status updated to CONFIRMED', () => pm.expect(pm.response.json().status).to.equal('CONFIRMED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "auth": { "type": "basic", "basic": [{ "key": "username", "value": "{{adminUser}}" }, { "key": "password", "value": "{{adminPass}}" }] },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerName\": \"Demo User\",\n  \"customerAddress\": \"100 Main Street\",\n  \"skuCode\": \"sku-456\",\n  \"quantity\": 2,\n  \"amount\": 59.98,\n  \"status\": \"CONFIRMED\"\n}"
+            },
+            "url": { "raw": "{{gatewayUrl}}/orders/{{createdOrderId}}", "host": ["{{gatewayUrl}}"], "path": ["orders", "{{createdOrderId}}"] }
+          }
+        },
+        {
+          "name": "6. DELETE /orders/:id (ADMIN delete)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "auth": { "type": "basic", "basic": [{ "key": "username", "value": "{{adminUser}}" }, { "key": "password", "value": "{{adminPass}}" }] },
+            "url": { "raw": "{{gatewayUrl}}/orders/{{createdOrderId}}", "host": ["{{gatewayUrl}}"], "path": ["orders", "{{createdOrderId}}"] }
+          }
+        },
+        {
+          "name": "7. GET /orders (USER - 401 without auth)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 401 Unauthorized', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{gatewayUrl}}/orders", "host": ["{{gatewayUrl}}"], "path": ["orders"] }
+          }
+        },
+        {
+          "name": "8. POST /orders (USER - 403 forbidden)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 403 Forbidden', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": { "type": "basic", "basic": [{ "key": "username", "value": "{{readUser}}" }, { "key": "password", "value": "{{readPass}}" }] },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"customerName\":\"A\",\"customerAddress\":\"B\",\"skuCode\":\"sku-123\",\"quantity\":1,\"amount\":9.99}" },
+            "url": { "raw": "{{gatewayUrl}}/orders", "host": ["{{gatewayUrl}}"], "path": ["orders"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Inventory Service",
+      "item": [
+        {
+          "name": "9. GET /products (USER read all)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Response has 3 seed products', () => pm.expect(pm.response.json().length).to.be.gte(3));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": { "type": "basic", "basic": [{ "key": "username", "value": "{{readUser}}" }, { "key": "password", "value": "{{readPass}}" }] },
+            "url": { "raw": "{{gatewayUrl}}/products", "host": ["{{gatewayUrl}}"], "path": ["products"] }
+          }
+        },
+        {
+          "name": "10. GET /products/1 (USER read by id)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('skuCode is sku-123', () => pm.expect(pm.response.json().skuCode).to.equal('sku-123'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": { "type": "basic", "basic": [{ "key": "username", "value": "{{readUser}}" }, { "key": "password", "value": "{{readPass}}" }] },
+            "url": { "raw": "{{gatewayUrl}}/products/1", "host": ["{{gatewayUrl}}"], "path": ["products", "1"] }
+          }
+        },
+        {
+          "name": "11. GET /inventory/sku-123 (Bearer JWT availability check)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('available is true', () => pm.expect(pm.response.json().available).to.be.true);",
+                  "pm.test('skuCode matches', () => pm.expect(pm.response.json().skuCode).to.equal('sku-123'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{bearerToken}}" }] },
+            "url": { "raw": "{{gatewayUrl}}/inventory/sku-123", "host": ["{{gatewayUrl}}"], "path": ["inventory", "sku-123"] }
+          }
+        },
+        {
+          "name": "12. POST /products (ADMIN create)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('skuCode matches', () => pm.expect(pm.response.json().skuCode).to.equal('sku-999'));",
+                  "pm.collectionVariables.set('createdProductId', pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": { "type": "basic", "basic": [{ "key": "username", "value": "{{adminUser}}" }, { "key": "password", "value": "{{adminPass}}" }] },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"skuCode\": \"sku-999\",\n  \"name\": \"Monitor\",\n  \"description\": \"4K Display\",\n  \"quantity\": 8\n}"
+            },
+            "url": { "raw": "{{gatewayUrl}}/products", "host": ["{{gatewayUrl}}"], "path": ["products"] }
+          }
+        },
+        {
+          "name": "13. PUT /products/:id (ADMIN update)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('quantity updated to 15', () => pm.expect(pm.response.json().quantity).to.equal(15));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "auth": { "type": "basic", "basic": [{ "key": "username", "value": "{{adminUser}}" }, { "key": "password", "value": "{{adminPass}}" }] },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"skuCode\": \"sku-999\",\n  \"name\": \"Monitor\",\n  \"description\": \"4K Display\",\n  \"quantity\": 15\n}"
+            },
+            "url": { "raw": "{{gatewayUrl}}/products/{{createdProductId}}", "host": ["{{gatewayUrl}}"], "path": ["products", "{{createdProductId}}"] }
+          }
+        },
+        {
+          "name": "14. DELETE /products/:id (ADMIN delete)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "auth": { "type": "basic", "basic": [{ "key": "username", "value": "{{adminUser}}" }, { "key": "password", "value": "{{adminPass}}" }] },
+            "url": { "raw": "{{gatewayUrl}}/products/{{createdProductId}}", "host": ["{{gatewayUrl}}"], "path": ["products", "{{createdProductId}}"] }
+          }
+        },
+        {
+          "name": "15. POST /products (USER - 403 forbidden)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 403 Forbidden', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": { "type": "basic", "basic": [{ "key": "username", "value": "{{readUser}}" }, { "key": "password", "value": "{{readPass}}" }] },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"skuCode\":\"sku-888\",\"name\":\"Keyboard\",\"description\":\"Mechanical\",\"quantity\":5}" },
+            "url": { "raw": "{{gatewayUrl}}/products", "host": ["{{gatewayUrl}}"], "path": ["products"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Payment Service",
+      "item": [
+        {
+          "name": "16. POST /payments (Bearer JWT approved)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Payment status is APPROVED', () => pm.expect(pm.response.json().status).to.equal('APPROVED'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{bearerToken}}" }] },
+            "url": { "raw": "{{gatewayUrl}}/payments", "host": ["{{gatewayUrl}}"], "path": ["payments"] }
+          }
+        },
+        {
+          "name": "17. POST /payments (invalid token - 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 401 Unauthorized', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "invalid-token" }] },
+            "url": { "raw": "{{gatewayUrl}}/payments", "host": ["{{gatewayUrl}}"], "path": ["payments"] }
+          }
+        },
+        {
+          "name": "18. POST /payments (no auth - 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status is 401 Unauthorized', () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": { "raw": "{{gatewayUrl}}/payments", "host": ["{{gatewayUrl}}"], "path": ["payments"] }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,64 @@
+services:
+  otel-collector:
+    image: otel/opentelemetry-collector:0.156.0
+    command: ["--config=/etc/otelcol/config.yaml"]
+    volumes:
+      - ./config.yaml:/etc/otelcol/config.yaml:ro
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      - SERVER_PORT=8080
+      - ORDER_SERVICE_URL=http://order-service:8081
+      - INVENTORY_SERVICE_URL=http://inventory-service:8082
+      - PAYMENT_SERVICE_URL=http://payment-service:8083
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4320
+    depends_on:
+      - otel-collector
+      - order-service
+      - inventory-service
+      - payment-service
+
+  order-service:
+    build:
+      context: .
+      dockerfile: order-service/Dockerfile
+    ports:
+      - "8081:8081"
+    environment:
+      - SERVER_PORT=8081
+      - INVENTORY_SERVICE_URL=http://inventory-service:8082
+      - PAYMENT_SERVICE_URL=http://payment-service:8083
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4320
+    depends_on:
+      - otel-collector
+      - inventory-service
+      - payment-service
+
+  inventory-service:
+    build:
+      context: .
+      dockerfile: inventory-service/Dockerfile
+    ports:
+      - "8082:8082"
+    environment:
+      - SERVER_PORT=8082
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4320
+    depends_on:
+      - otel-collector
+
+  payment-service:
+    build:
+      context: .
+      dockerfile: payment-service/Dockerfile
+    ports:
+      - "8083:8083"
+    environment:
+      - SERVER_PORT=8083
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4320
+    depends_on:
+      - otel-collector

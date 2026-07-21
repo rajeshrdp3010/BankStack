@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Gateway</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --bg: #f4efe6;
+            --panel: rgba(255, 252, 245, 0.92);
+            --ink: #1e2430;
+            --muted: #5b6472;
+            --accent: #c45b2d;
+            --accent-strong: #8c3118;
+            --line: rgba(30, 36, 48, 0.12);
+            --shadow: 0 24px 60px rgba(73, 55, 31, 0.18);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: "Segoe UI", "Trebuchet MS", sans-serif;
+            color: var(--ink);
+            background:
+                radial-gradient(circle at top left, rgba(196, 91, 45, 0.18), transparent 32%),
+                radial-gradient(circle at bottom right, rgba(53, 121, 109, 0.16), transparent 28%),
+                linear-gradient(135deg, #f8f3ea 0%, #efe4d4 48%, #f7f6f2 100%);
+            display: grid;
+            place-items: center;
+            padding: 24px;
+        }
+
+        .shell {
+            width: min(980px, 100%);
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 24px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            backdrop-filter: blur(10px);
+        }
+
+        .hero {
+            padding: 32px;
+            border-bottom: 1px solid var(--line);
+            background: linear-gradient(135deg, rgba(196, 91, 45, 0.14), rgba(255, 255, 255, 0));
+        }
+
+        .eyebrow {
+            margin: 0 0 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            font-size: 0.78rem;
+            color: var(--accent-strong);
+            font-weight: 700;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: clamp(2rem, 5vw, 3.2rem);
+            line-height: 1.05;
+        }
+
+        .hero p {
+            margin: 14px 0 0;
+            max-width: 720px;
+            font-size: 1.02rem;
+            line-height: 1.7;
+            color: var(--muted);
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 18px;
+            padding: 24px 32px 32px;
+        }
+
+        .card {
+            padding: 22px;
+            border-radius: 18px;
+            border: 1px solid var(--line);
+            background: rgba(255, 255, 255, 0.78);
+        }
+
+        .card h2 {
+            margin: 0 0 14px;
+            font-size: 1.08rem;
+        }
+
+        .list {
+            display: grid;
+            gap: 12px;
+        }
+
+        .route {
+            padding: 12px 14px;
+            border-radius: 14px;
+            background: rgba(244, 239, 230, 0.8);
+        }
+
+        .method {
+            display: inline-block;
+            min-width: 52px;
+            margin-right: 10px;
+            color: var(--accent-strong);
+            font-weight: 700;
+            font-size: 0.86rem;
+        }
+
+        .path {
+            font-family: "Consolas", "Courier New", monospace;
+            font-size: 0.95rem;
+        }
+
+        a {
+            color: var(--accent-strong);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        a:hover {
+            text-decoration: underline;
+        }
+
+        code {
+            font-family: "Consolas", "Courier New", monospace;
+            font-size: 0.92rem;
+            background: rgba(30, 36, 48, 0.06);
+            padding: 2px 6px;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+<main class="shell">
+    <section class="hero">
+        <p class="eyebrow">Spring Cloud Gateway</p>
+        <h1>API Gateway</h1>
+        <p>
+            This gateway fronts the order, inventory, and payment services for the sample microservice stack.
+            Use the routes below in a browser, Postman, or curl. This page is a lightweight landing screen,
+            not a full gateway management console.
+        </p>
+    </section>
+
+    <section class="content">
+        <article class="card">
+            <h2>Routes</h2>
+            <div class="list">
+                <div class="route"><span class="method">POST</span><span class="path">/orders/checkout</span></div>
+                <div class="route"><span class="method">GET</span><span class="path">/orders</span></div>
+                <div class="route"><span class="method">GET</span><span class="path">/inventory/{skuCode}</span></div>
+                <div class="route"><span class="method">POST</span><span class="path">/payments</span></div>
+            </div>
+        </article>
+
+        <article class="card">
+            <h2>Management</h2>
+            <div class="list">
+                <div><a href="/actuator">Actuator index</a></div>
+                <div><a href="/actuator/health">Health endpoint</a></div>
+                <div><a href="/actuator/info">Info endpoint</a></div>
+            </div>
+        </article>
+
+        <article class="card">
+            <h2>Example</h2>
+            <p>Submit an order through the gateway:</p>
+            <p><code>curl.exe -X POST http://localhost:8080/orders/checkout -H "Content-Type: application/json" -d '{"skuCode":"sku-123","amount":99.99}'</code></p>
+        </article>
+    </section>
+</main>
+</body>
+</html>

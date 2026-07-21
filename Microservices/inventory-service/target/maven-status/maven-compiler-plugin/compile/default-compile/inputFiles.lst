@@ -1,0 +1,9 @@
+C:\Rajesh\VsCode\Spring Boot\inventory-service\src\main\java\com\example\inventory\config\InventorySecurityConfig.java
+C:\Rajesh\VsCode\Spring Boot\inventory-service\src\main\java\com\example\inventory\dto\ProductRequest.java
+C:\Rajesh\VsCode\Spring Boot\inventory-service\src\main\java\com\example\inventory\controller\InventoryController.java
+C:\Rajesh\VsCode\Spring Boot\inventory-service\src\main\java\com\example\inventory\repository\ProductRepository.java
+C:\Rajesh\VsCode\Spring Boot\inventory-service\src\main\java\com\example\inventory\service\ProductService.java
+C:\Rajesh\VsCode\Spring Boot\inventory-service\src\main\java\com\example\inventory\service\impl\ProductServiceImpl.java
+C:\Rajesh\VsCode\Spring Boot\inventory-service\src\main\java\com\example\inventory\entity\Product.java
+C:\Rajesh\VsCode\Spring Boot\inventory-service\src\main\java\com\example\inventory\InventoryApplication.java
+C:\Rajesh\VsCode\Spring Boot\inventory-service\src\main\java\com\example\inventory\security\JwtValidator.java

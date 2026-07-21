@@ -1,0 +1,3 @@
+com\example\inventory\controller\InventoryControllerTest.class
+com\example\inventory\controller\InventorySecurityTest.class
+com\example\inventory\service\impl\ProductServiceImplTest.class
