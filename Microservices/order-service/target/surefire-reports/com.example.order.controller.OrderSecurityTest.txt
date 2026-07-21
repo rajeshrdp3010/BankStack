@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: com.example.order.controller.OrderSecurityTest
+-------------------------------------------------------------------------------
+Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.508 s -- in com.example.order.controller.OrderSecurityTest

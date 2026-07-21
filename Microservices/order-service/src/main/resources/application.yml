@@ -27,6 +27,7 @@ spring:
     database-platform: org.hibernate.dialect.H2Dialect
   sql:
     init:
+      fail-on-missing-locations: false
       mode: embedded
       schema-locations: classpath:schema.sql
       data-locations: classpath:data.sql
@@ -40,13 +41,13 @@ spring:
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
-    consumer:
-      group-id: ${spring.application.name}-group
-      auto-offset-reset: earliest
-      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
       properties:
-        spring.json.trusted.packages: '*'
+        spring.json.add.type.headers: false
+
+app:
+  kafka:
+    topics:
+      payment-requests: ${PAYMENT_REQUESTS_TOPIC:payment-requests}
 
 otel:
   exporter:

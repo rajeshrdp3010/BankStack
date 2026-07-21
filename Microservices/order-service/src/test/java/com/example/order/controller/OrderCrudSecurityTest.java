@@ -1,9 +1,9 @@
 package com.example.order.controller;
 
 import com.example.order.client.InventoryClient;
-import com.example.order.client.PaymentClient;
 import com.example.order.config.OrderSecurityConfig;
 import com.example.order.entity.Order;
+import com.example.order.messaging.PaymentEventPublisher;
 import com.example.order.security.JwtService;
 import com.example.order.service.OrderService;
 
@@ -42,7 +42,7 @@ class OrderSecurityTest {
     private InventoryClient inventoryClient;
 
     @MockBean
-    private PaymentClient paymentClient;
+        private PaymentEventPublisher paymentEventPublisher;
 
     @MockBean
     private OrderService orderCrudService;
@@ -117,7 +117,8 @@ class OrderSecurityTest {
     void checkoutEndpointIsPublic() throws Exception {
         when(jwtService.createToken("demo-user")).thenReturn("test-token");
         when(inventoryClient.checkInventory(any(), any())).thenReturn(Map.of("available", true));
-        when(paymentClient.pay(any())).thenReturn(Map.of("status", "APPROVED"));
+        when(orderCrudService.createOrder(any()))
+                .thenReturn(new Order("Demo User", "100 Main Street", "sku-123", 1L, new BigDecimal("99.99"), "PAYMENT_REQUESTED"));
 
         mockMvc.perform(post("/orders/checkout")
                         .contentType(MediaType.APPLICATION_JSON)

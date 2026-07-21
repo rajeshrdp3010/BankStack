@@ -1,9 +1,9 @@
 package com.example.order.controller;
 
 import com.example.order.client.InventoryClient;
-import com.example.order.client.PaymentClient;
 import com.example.order.dto.OrderRequest;
 import com.example.order.entity.Order;
+import com.example.order.messaging.PaymentEventPublisher;
 import com.example.order.security.JwtService;
 import com.example.order.service.OrderService;
 
@@ -29,16 +29,16 @@ public class OrderController {
     private static final Logger log = LoggerFactory.getLogger(OrderController.class);
 
     private final InventoryClient inventoryClient;
-    private final PaymentClient paymentClient;
+    private final PaymentEventPublisher paymentEventPublisher;
     private final JwtService jwtService;
     private final OrderService orderCrudService;
 
     public OrderController(InventoryClient inventoryClient,
-                           PaymentClient paymentClient,
+                           PaymentEventPublisher paymentEventPublisher,
                            JwtService jwtService,
                            OrderService orderCrudService) {
         this.inventoryClient = inventoryClient;
-        this.paymentClient = paymentClient;
+        this.paymentEventPublisher = paymentEventPublisher;
         this.jwtService = jwtService;
         this.orderCrudService = orderCrudService;
     }
@@ -56,16 +56,28 @@ public class OrderController {
         Map<String, Object> inventoryResponse = inventoryClient.checkInventory(skuCode, bearerToken);
         log.info("[OrderController] inventoryResponse={}", inventoryResponse);
 
-        Map<String, Object> paymentResponse = paymentClient.pay(bearerToken);
-        log.info("[OrderController] paymentResponse={}", paymentResponse);
+        Order savedOrder = orderCrudService.createOrder(toOrderRequest(payload));
+        paymentEventPublisher.publishPaymentRequested(savedOrder, bearerToken);
+        log.info("[OrderController] paymentRequestedEvent published - orderId={}", savedOrder.getId());
 
         Map<String, Object> response = new LinkedHashMap<>();
-        response.put("orderId", "order-001");
-        response.put("status", "PENDING");
+        response.put("orderId", savedOrder.getId());
+        response.put("status", savedOrder.getStatus());
         response.put("inventory", inventoryResponse);
-        response.put("payment", paymentResponse);
-        log.info("[OrderController] createOrder complete - orderId=order-001, status=PENDING");
+        response.put("payment", Map.of("status", "PROCESSING", "transport", "KAFKA"));
+        log.info("[OrderController] createOrder complete - orderId={}, status={}", savedOrder.getId(), savedOrder.getStatus());
         return ResponseEntity.accepted().body(response);
+    }
+
+    private OrderRequest toOrderRequest(Map<String, Object> payload) {
+        OrderRequest request = new OrderRequest();
+        request.setCustomerName(payload.get("customerName") == null ? null : String.valueOf(payload.get("customerName")));
+        request.setCustomerAddress(payload.get("customerAddress") == null ? null : String.valueOf(payload.get("customerAddress")));
+        request.setSkuCode(payload.get("skuCode") == null ? null : String.valueOf(payload.get("skuCode")));
+        request.setQuantity(payload.get("quantity") == null ? null : Long.valueOf(String.valueOf(payload.get("quantity"))));
+        request.setAmount(payload.get("amount") == null ? null : new java.math.BigDecimal(String.valueOf(payload.get("amount"))));
+        request.setStatus("PAYMENT_REQUESTED");
+        return request;
     }
 
     @GetMapping("/orders")

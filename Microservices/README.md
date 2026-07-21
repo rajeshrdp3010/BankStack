@@ -1,6 +1,6 @@
 # Microservices Sample — Spring Boot, JWT Propagation & OpenTelemetry
 
-A Maven multi-module Spring Boot sample demonstrating an API gateway fronting three backend services, with JWT propagation, role-based security, and end-to-end observability via OpenTelemetry.
+A Maven multi-module Spring Boot sample demonstrating an API gateway fronting three backend services, with JWT propagation, Kafka-based asynchronous payment requests, role-based security, and end-to-end observability via OpenTelemetry.
 
 ## Table of Contents
 
@@ -23,6 +23,7 @@ This project is a reference implementation for building a microservices system w
 
 - Route traffic through a single API gateway
 - Propagate JWT/Bearer tokens from an upstream service to downstream services
+- Publish payment requests from the order service to Kafka and consume them in the payment service
 - Secure CRUD endpoints with role-based HTTP Basic authentication
 - Instrument every service with a shared OpenTelemetry configuration
 
@@ -51,6 +52,8 @@ This project is a reference implementation for building a microservices system w
 - CRUD REST endpoints for orders and inventory products
 - Spring Cloud Gateway routes for `/orders`, `/inventory/**`, `/products/**`, and `/payments`
 - JWT/Bearer token propagation from the order service to downstream services
+- A Kafka broker in Docker Compose plus `spring-kafka` wiring for each service
+- An asynchronous order-to-payment event flow on the `payment-requests` topic
 - Shared OpenTelemetry configuration, imported by all services and exported to `http://localhost:4320`
 - Basic Spring MVC tests for each service
 
@@ -132,6 +135,8 @@ Start the full stack in the background:
 docker compose up -d
 ```
 
+Kafka is exposed on `localhost:9092` for local development. Containers on the Compose network use `kafka:9092`.
+
 ## Security
 
 CRUD APIs use HTTP Basic authentication with two roles:
@@ -156,7 +161,7 @@ CRUD APIs use HTTP Basic authentication with two roles:
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `POST` | `/orders/checkout` | Place an order (inventory + payment check) |
+| `POST` | `/orders/checkout` | Place an order, persist it, and publish a payment request to Kafka |
 | `GET` | `/orders` | List all orders |
 | `GET` | `/orders/{orderId}` | Get a single order |
 | `POST` | `/orders` | Create an order record |
@@ -187,6 +192,7 @@ curl -X POST "http://localhost:8080/orders/checkout" \
 ```
 
 > The order service automatically issues a demo JWT when the `Authorization` header is omitted. Sending `Bearer test-token` will fail, since downstream services expect a real, signed JWT.
+> Payment is now asynchronous: the checkout response confirms that the payment request was queued on Kafka, and the payment service processes it from the `payment-requests` topic.
 
 **Authenticated read request (`USER` role):**
 
@@ -245,7 +251,7 @@ All 18 requests and their assertions:
 
 | # | Method | Endpoint | Auth | Expected status | Assertion |
 |---|---|---|---|---|---|
-| 1 | `POST` | `/orders/checkout` | None | **202** | orderId=order-001, status=PENDING, inventory.available=true, payment.status=APPROVED |
+| 1 | `POST` | `/orders/checkout` | None | **202** | orderId exists, status=PAYMENT_REQUESTED, inventory.available=true, payment.status=PROCESSING |
 | 2 | `GET` | `/orders` | Basic USER | **200** | Response is array |
 | 3 | `POST` | `/orders` | Basic ADMIN | **201** | id exists, skuCode=sku-456 |
 | 4 | `GET` | `/orders/:id` | Basic USER | **200** | skuCode exists |

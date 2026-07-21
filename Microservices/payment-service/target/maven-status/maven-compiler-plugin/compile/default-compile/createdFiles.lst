@@ -1,3 +1,4 @@
 com\example\payment\controller\PaymentController.class
 com\example\payment\PaymentApplication.class
+com\example\payment\messaging\PaymentRequestedEventListener.class
 com\example\payment\security\JwtValidator.class

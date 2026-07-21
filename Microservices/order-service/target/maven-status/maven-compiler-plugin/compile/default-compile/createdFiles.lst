@@ -1,1 +1,12 @@
+com\example\order\dto\OrderRequest.class
+com\example\order\security\JwtService.class
+com\example\order\service\OrderService.class
+com\example\order\controller\OrderController.class
+com\example\order\messaging\PaymentEventPublisher.class
+com\example\order\client\InventoryClient.class
 com\example\order\OrderApplication.class
+com\example\order\service\impl\OrderServiceImpl.class
+com\example\order\repository\OrderRepository.class
+com\example\order\config\OrderSecurityConfig.class
+com\example\order\client\InventoryClientFallbackFactory.class
+com\example\order\entity\Order.class

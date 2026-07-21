@@ -1,8 +1,8 @@
 package com.example.order.controller;
 
 import com.example.order.client.InventoryClient;
-import com.example.order.client.PaymentClient;
 import com.example.order.entity.Order;
+import com.example.order.messaging.PaymentEventPublisher;
 import com.example.order.security.JwtService;
 import com.example.order.service.OrderService;
 
@@ -55,7 +55,7 @@ class OrderControllerTest {
     private InventoryClient inventoryClient;
 
     @MockBean
-    private PaymentClient paymentClient;
+        private PaymentEventPublisher paymentEventPublisher;
 
     @MockBean
     private OrderService orderCrudService;
@@ -66,40 +66,45 @@ class OrderControllerTest {
     @Test
     void shouldCreateOrderAndPropagateBearerToken() throws Exception {
         String bearerToken = createBearerToken();
+                Order order = orderRecord(1L, "PAYMENT_REQUESTED");
 
         when(inventoryClient.checkInventory("sku-123", bearerToken))
             .thenReturn(Map.of("available", true));
-        when(paymentClient.pay(bearerToken))
-            .thenReturn(Map.of("status", "APPROVED"));
+                when(orderCrudService.createOrder(any()))
+                        .thenReturn(order);
 
         mockMvc.perform(post("/orders/checkout")
                         .header(HttpHeaders.AUTHORIZATION, bearerToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("skuCode", "sku-123", "amount", 99.99))))
                 .andExpect(status().isAccepted())
-                .andExpect(jsonPath("$.status").value("PENDING"));
+                .andExpect(jsonPath("$.status").value("PAYMENT_REQUESTED"))
+                .andExpect(jsonPath("$.payment.status").value("PROCESSING"));
 
         verifyNoInteractions(jwtService);
+        verify(paymentEventPublisher).publishPaymentRequested(order, bearerToken);
     }
 
     @Test
     void shouldCreateOrderWithGeneratedBearerTokenWhenAuthorizationHeaderMissing() throws Exception {
         String token = createToken();
         String bearerToken = "Bearer " + token;
+                Order order = orderRecord(2L, "PAYMENT_REQUESTED");
 
         when(jwtService.createToken("demo-user")).thenReturn(token);
         when(inventoryClient.checkInventory("sku-123", bearerToken))
             .thenReturn(Map.of("available", true));
-        when(paymentClient.pay(bearerToken))
-            .thenReturn(Map.of("status", "APPROVED"));
+                when(orderCrudService.createOrder(any()))
+                        .thenReturn(order);
 
         mockMvc.perform(post("/orders/checkout")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(Map.of("skuCode", "sku-123", "amount", 99.99))))
                 .andExpect(status().isAccepted())
-                .andExpect(jsonPath("$.status").value("PENDING"));
+                .andExpect(jsonPath("$.status").value("PAYMENT_REQUESTED"));
 
         verify(jwtService).createToken("demo-user");
+        verify(paymentEventPublisher).publishPaymentRequested(order, bearerToken);
     }
 
     @Test
@@ -177,20 +182,28 @@ class OrderControllerTest {
     @Test
     void shouldIncludeInventoryAndPaymentInCheckoutResponse() throws Exception {
         String bearerToken = createBearerToken();
+        Order order = orderRecord(3L, "PAYMENT_REQUESTED");
 
         when(inventoryClient.checkInventory("sku-123", bearerToken))
                 .thenReturn(Map.of("skuCode", "sku-123", "available", true, "quantity", 10));
-        when(paymentClient.pay(bearerToken))
-                .thenReturn(Map.of("status", "APPROVED"));
+        when(orderCrudService.createOrder(any()))
+                .thenReturn(order);
 
         mockMvc.perform(post("/orders/checkout")
                         .header(HttpHeaders.AUTHORIZATION, bearerToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"skuCode\":\"sku-123\",\"amount\":99.99}"))
                 .andExpect(status().isAccepted())
-                .andExpect(jsonPath("$.orderId").value("order-001"))
+                .andExpect(jsonPath("$.orderId").value(3))
                 .andExpect(jsonPath("$.inventory.available").value(true))
-                .andExpect(jsonPath("$.payment.status").value("APPROVED"));
+                .andExpect(jsonPath("$.payment.status").value("PROCESSING"))
+                .andExpect(jsonPath("$.payment.transport").value("KAFKA"));
+    }
+
+    private Order orderRecord(Long id, String status) {
+        Order order = new Order("Alice", "1 Main St", "sku-123", 1L, new BigDecimal("99.99"), status);
+        order.setId(id);
+        return order;
     }
 
     private String createBearerToken() {
